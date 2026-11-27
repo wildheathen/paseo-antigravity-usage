@@ -24,7 +24,11 @@ runs `agy --version`.
 - Windows, macOS or Linux. Only Windows has been tested.
 
 ## Add it to Paseo
-Enable plugins in **Settings > Plugins**, then install this repository or a local copy of it.
+Enable plugins in **Settings > Plugins**, then run on the daemon machine:
+
+```bash
+paseo plugin install github:wildheathen/paseo-antigravity-usage
+```
 
 Plugins are trusted code without a sandbox: they can access files, processes, credentials and the
 network of the daemon machine. Read the code first. All of it is in `index.server.ts` and
@@ -53,3 +57,7 @@ npm install
 npm test
 npm run typecheck
 ```
+
+## License
+Copyright (C) 2026 wildheathen. Released under the [GNU General Public License v3.0](LICENSE),
+without any warranty.

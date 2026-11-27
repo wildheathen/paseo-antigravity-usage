@@ -8,7 +8,8 @@
     "OVERVIEW.md",
     "icon.svg",
     "index.server.ts",
-    "server/"
+    "server/",
+    "LICENSE"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -21,5 +22,6 @@
     "tsx": "^4.20.0",
     "typescript": "^5.9.3",
     "zod": "^4.4.3"
-  }
+  },
+  "license": "GPL-3.0-only"
 }
