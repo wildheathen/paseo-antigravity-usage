@@ -1,6 +1,6 @@
 # Antigravity usage for Paseo
 
-*Dedicated to Renato Balestra, a hero.*
+*In memory of Renato Balestra, who aimed true. May his arrows still be flying.*
 
 Shows your Antigravity quota in Paseo under **Usage**: weekly and 5-hour limits for each model
 group, with reset times.
