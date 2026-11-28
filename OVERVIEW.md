@@ -8,6 +8,8 @@ times.
 It runs the `/usage` command of the Antigravity CLI on the daemon machine in non-interactive mode
 and reads the JSON answer. It is unofficial and only reads.
 
+The quota updates only while you use an Antigravity agent in Paseo, and once after startup.
+
 ## Setup
 
 You need Paseo 0.11 or later and Antigravity CLI 1.5.18 or later, signed in. It is written for

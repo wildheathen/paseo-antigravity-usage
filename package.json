@@ -13,7 +13,7 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test test/antigravity.test.ts"
+    "test": "tsx --test test/antigravity.test.ts test/activity.test.ts test/cache.test.ts"
   },
   "devDependencies": {
     "@getpaseo/plugin": "0.18.0",

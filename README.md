@@ -14,6 +14,9 @@ The plugin runs this on the daemon machine and reads the JSON:
 agy --output-format json --print-timeout 15s -p /usage
 ```
 
+The quota updates only while you use an Antigravity agent in Paseo, and once after startup. In
+between, Paseo gets the last answer and `agy` is not started.
+
 On agy 1.5.18 the answer reports no model turns and no tokens. That output format is not described
 in the documentation we read, so an `agy` update can change it. The plugin then shows an error.
 
@@ -34,7 +37,7 @@ paseo plugin install github:wildheathen/paseo-antigravity-usage
 
 Plugins are trusted code without a sandbox: they can access files, processes, credentials and the
 network of the daemon machine. Read the code first. All of it is in `index.server.ts` and
-`server/antigravity.ts`.
+`server/`.
 
 ## Privacy
 The plugin does not read or store tokens and sends no data anywhere itself. `agy` contacts Google
@@ -52,6 +55,7 @@ with the sign-in it already has.
 | Error asking to sign in, or timeout | Run `agy` in a terminal and sign in. |
 | Update agy | Run `agy update`. |
 | Unrecognized output | The output format changed. Open an issue. |
+| Still the old result after a fix | Use an Antigravity agent, or restart Paseo. |
 
 ## Develop
 ```bash
