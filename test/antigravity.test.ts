@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import { PassThrough } from "node:stream";
 import { test } from "node:test";
 import { discover, fetchUsage, findCli, type Run, runProcess } from "../server/antigravity";
 
@@ -132,6 +134,39 @@ test("finds the CLI from the override, the install folder, then PATH", () => {
   );
   assert.equal(findCli("linux", {}, "/home/a", () => true), "/home/a/.local/bin/agy");
   assert.equal(findCli("linux", {}, "/home/a", () => false), "agy");
+});
+
+/** A child that ignores the kill: `close` arrives only if the test emits it. */
+function stuckChild() {
+  const killed: unknown[] = [];
+  const child = Object.assign(new EventEmitter(), {
+    stdout: new PassThrough(),
+    stderr: new PassThrough(),
+    kill: (signal: unknown) => killed.push(signal) > 0,
+  });
+  const start = (() => child) as unknown as NonNullable<Parameters<typeof runProcess>[3]>;
+  return { child, killed, start };
+}
+
+test("a timeout answers even if the child never closes", async () => {
+  const { child, killed, start } = stuckChild();
+  const running = runProcess("definitely-not-a-program-xyz", [], 20, start);
+  child.stdout.write("partial");
+  // Without its own timer a missing answer would let the test process exit unreported.
+  let guard: NodeJS.Timeout | undefined;
+  const result = await Promise.race([
+    running,
+    new Promise<"no answer">((resolve) => (guard = setTimeout(resolve, 1_000, "no answer"))),
+  ]);
+  clearTimeout(guard);
+  assert.deepEqual(result, { code: null, stdout: "partial", stderr: "", timedOut: true });
+  assert.deepEqual(killed, ["SIGKILL"]);
+  assert.equal(child.stdout.destroyed, true);
+  assert.equal(child.stderr.destroyed, true);
+  // A late close or error changes nothing.
+  child.emit("error", new Error("late"));
+  child.emit("close", 0);
+  assert.equal((await running).timedOut, true);
 });
 
 test("a missing program does not crash and a hanging one is stopped", async () => {

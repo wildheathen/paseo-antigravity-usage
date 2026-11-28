@@ -58,21 +58,33 @@ export interface RunResult {
 export type Run = (file: string, args: string[], timeoutMs?: number) => Promise<RunResult>;
 
 /** Runs a program with stdin closed, so a sign-in prompt ends instead of waiting. */
-export function runProcess(file: string, args: string[], timeoutMs = USAGE_TIMEOUT_MS) {
+export function runProcess(
+  file: string,
+  args: string[],
+  timeoutMs = USAGE_TIMEOUT_MS,
+  start: typeof spawn = spawn,
+) {
   return new Promise<RunResult>((resolve) => {
     let stdout = "";
     let stderr = "";
     let timedOut = false;
-    const child = spawn(file, args, {
+    let finished = false;
+    const child = start(file, args, {
       cwd: tmpdir(),
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
     });
+    // `close` can fail to arrive, for example while another process holds the pipes.
     const timer = setTimeout(() => {
       timedOut = true;
       child.kill("SIGKILL");
+      finish(null);
+      child.stdout.destroy();
+      child.stderr.destroy();
     }, timeoutMs);
     const finish = (code: number | null) => {
+      if (finished) return;
+      finished = true;
       clearTimeout(timer);
       resolve({ code, stdout, stderr, timedOut });
     };
