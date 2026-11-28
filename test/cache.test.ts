@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { UsageReport } from "@getpaseo/plugin/server/usage";
+import type { UsageAccount, UsageReport } from "@getpaseo/plugin/server/usage";
 import { createCachedDiscover, createCachedFetch } from "../server/cache";
 
 const START = Date.parse("2026-11-29T10:00:00.000Z");
@@ -151,4 +151,108 @@ test("a session scope neither fills nor receives the global answer", async () =>
   assert.deepEqual(await discover(session), []);
   assert.deepEqual(await discover(global), [{ key: "read-1", input: {} }]);
   assert.deepEqual(await discover(session), []);
+});
+
+/** A reader that stays pending until the test settles it. */
+function held<T>() {
+  const calls: { resolve: (value: T) => void; reject: (error: Error) => void }[] = [];
+  const read = () =>
+    new Promise<T>((resolve, reject) => {
+      calls.push({ resolve, reject });
+    });
+  return { read, calls };
+}
+
+const statuses = async (both: Promise<PromiseSettledResult<unknown>[]>) =>
+  (await both).map((result) => result.status);
+
+for (const inUse of [false, true]) {
+  test(`calls during a fetch share it (in use: ${inUse})`, async () => {
+    const { read, calls } = held<UsageReport>();
+    const fetch = createCachedFetch({ activity: { inUse: () => inUse }, fetch: read, now: Date.now });
+    const both = Promise.all([fetch(), fetch()]);
+    assert.equal(calls.length, 1);
+    calls[0]?.resolve(available);
+    assert.deepEqual(await both, [available, available]);
+  });
+}
+
+test("a fetch after a finished one reads again while in use", async () => {
+  const { read, calls } = held<UsageReport>();
+  const fetch = createCachedFetch({ activity: { inUse: () => true }, fetch: read, now: Date.now });
+  const first = fetch();
+  calls[0]?.resolve(available);
+  await first;
+  const second = fetch();
+  assert.equal(calls.length, 2);
+  calls[1]?.resolve(broken);
+  assert.deepEqual(await second, broken);
+});
+
+test("a call during a fetch shares it even after use ends", async () => {
+  const { read, calls } = held<UsageReport>();
+  let inUse = true;
+  const fetch = createCachedFetch({ activity: { inUse: () => inUse }, fetch: read, now: Date.now });
+  const first = fetch();
+  calls[0]?.resolve(broken);
+  await first;
+  const running = fetch();
+  inUse = false;
+  const late = fetch();
+  calls[1]?.resolve(available);
+  assert.deepEqual(await Promise.all([running, late]), [available, available]);
+});
+
+test("a call during a discovery shares it even after use ends", async () => {
+  const { read, calls } = held<UsageAccount[]>();
+  let inUse = true;
+  const discover = createCachedDiscover({ activity: { inUse: () => inUse }, discover: read });
+  const first = discover(global);
+  calls[0]?.resolve([]);
+  await first;
+  const running = discover(global);
+  inUse = false;
+  const late = discover(global);
+  const found = [{ key: "default", input: {} }];
+  calls[1]?.resolve(found);
+  assert.deepEqual(await Promise.all([running, late]), [found, found]);
+});
+
+test("a thrown fetch reaches every caller and the next call reads again", async () => {
+  const { read, calls } = held<UsageReport>();
+  const fetch = createCachedFetch({ activity: { inUse: () => false }, fetch: read, now: Date.now });
+  const both = Promise.allSettled([fetch(), fetch()]);
+  assert.equal(calls.length, 1);
+  calls[0]?.reject(new Error("boom"));
+  assert.deepEqual(await statuses(both), ["rejected", "rejected"]);
+  const next = fetch();
+  assert.equal(calls.length, 2);
+  calls[1]?.resolve(available);
+  assert.deepEqual(await next, available);
+});
+
+test("calls during a discovery share it", async () => {
+  const { read, calls } = held<UsageAccount[]>();
+  const discover = createCachedDiscover({ activity: { inUse: () => true }, discover: read });
+  const both = Promise.all([discover(global), discover(global)]);
+  assert.equal(calls.length, 1);
+  calls[0]?.resolve([]);
+  assert.deepEqual(await both, [[], []]);
+  const next = discover(global);
+  assert.equal(calls.length, 2);
+  calls[1]?.resolve([]);
+  await next;
+});
+
+test("a thrown discovery reaches every caller and the next call discovers again", async () => {
+  const { read, calls } = held<UsageAccount[]>();
+  const discover = createCachedDiscover({ activity: { inUse: () => false }, discover: read });
+  const both = Promise.allSettled([discover(global), discover(global)]);
+  assert.equal(calls.length, 1);
+  calls[0]?.reject(new Error("boom"));
+  assert.deepEqual(await statuses(both), ["rejected", "rejected"]);
+  const next = discover(global);
+  assert.equal(calls.length, 2);
+  calls[1]?.resolve([]);
+  assert.deepEqual(await next, []);
 });

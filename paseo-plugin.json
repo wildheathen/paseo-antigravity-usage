@@ -2,6 +2,6 @@
   "id": "antigravity-usage",
   "name": "Antigravity usage",
   "requirements": {
-    "paseo": ">=0.11.0"
+    "paseo": ">=0.14.0"
   }
 }

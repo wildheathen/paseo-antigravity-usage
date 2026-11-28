@@ -12,7 +12,7 @@ The quota updates only while you use an Antigravity agent in Paseo, and once aft
 
 ## Setup
 
-You need Paseo 0.11 or later and Antigravity CLI 1.5.18 or later, signed in. It is written for
+You need Paseo 0.14 or later and Antigravity CLI 1.5.18 or later, signed in. It is written for
 Windows, macOS and Linux. Only Windows has been tested.
 
 ## Data and limits

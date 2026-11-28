@@ -24,7 +24,7 @@ Older versions might treat `/usage` as a prompt and spend quota, so below 1.5.18
 runs `agy --version`.
 
 ## Requirements
-- Paseo 0.11 or later (tested on 0.18.0)
+- Paseo 0.14 or later (tested on 0.18.0)
 - [Antigravity CLI](https://antigravity.google/docs/cli/install) 1.5.18 or later, signed in
 - Windows, macOS or Linux. Only Windows has been tested.
 
